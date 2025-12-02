@@ -30,10 +30,10 @@ model:
   modes3: [12, 12, 12, 12]
   fc_dim: 128
   act: gelu
-  pad_ratio: [0, 0.125]
+  pad_ratio: [0, 0]
 
 train:
-  batchsize: 2
+  batchsize: 1
   start_iter: 0
   num_iter: 50001
   milestones: [20000, 40000]

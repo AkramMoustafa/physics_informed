@@ -312,11 +312,8 @@ class KFDataset(Dataset):
         self.offset = offset
         self.n_samples = n_samples
 
-        if t_duration ==  1.0:
+        if t_duration == 1.0:
             self.T = self.pde_res[2]
-       
-            self.T = int(self.pde_res[2] * t_duration) + 1    # number of points in time dimension
-
         self.load()
         if total_samples is not None:
             print(f'Load {total_samples} samples starting from {idx}th sample')
