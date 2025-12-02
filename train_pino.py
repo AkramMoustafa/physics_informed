@@ -5,13 +5,11 @@ import random
 from argparse import ArgumentParser
 import math
 from tqdm import tqdm
-
 import numpy as np
 
 import torch
 from torch.optim import Adam
 from torch.utils.data import DataLoader
-
 from models import FNO3d
 
 from train_utils.losses import LpLoss, PINO_loss3d, get_forcing
@@ -22,7 +20,6 @@ try:
     import wandb
 except ImportError:
     wandb = None
-
 
 @torch.no_grad()
 def eval_ns(model, val_loader, criterion, device):
@@ -35,7 +32,6 @@ def eval_ns(model, val_loader, criterion, device):
         val_err.append(val_loss.item())
 
     N = len(val_loader)
-
     avg_err = np.mean(val_err)
     std_err = np.std(val_err, ddof=1) / np.sqrt(N)
     return avg_err, std_err
@@ -48,23 +44,26 @@ def train_ns(model,
              optimizer, 
              scheduler,
              device, config, args):
+
     start_iter = config['train']['start_iter']
     v = 1/ config['data']['Re']
     t_duration = config['data']['t_duration']
     save_step = config['train']['save_step']
-    eval_step = config['train']['eval_step']
 
+    eval_step = config['train']['eval_step']
     ic_weight = config['train']['ic_loss']
     f_weight = config['train']['f_loss']
+
     xy_weight = config['train']['xy_loss']
     # set up directory
     base_dir = os.path.join('exp', config['log']['logdir'])
     ckpt_dir = os.path.join(base_dir, 'ckpts')
+
     os.makedirs(ckpt_dir, exist_ok=True)
 
     # loss fn
     lploss = LpLoss(size_average=True)
-    
+
     S = config['data']['pde_res'][0]
     forcing = get_forcing(S).to(device)
     # set up wandb
@@ -163,6 +162,7 @@ def subprocess(args):
     config['num_params'] = num_params
     print(f'Number of parameters: {num_params}')
     # Load from checkpoint
+    
     if args.ckpt:
         ckpt_path = args.ckpt
         ckpt = torch.load(ckpt_path)
@@ -185,6 +185,7 @@ def subprocess(args):
     else:
         # training set
         batchsize = config['train']['batchsize']
+        print("Hi")
         u_set = KFDataset(paths=config['data']['paths'], 
                           raw_res=config['data']['raw_res'],
                           data_res=config['data']['data_res'], 
@@ -201,7 +202,7 @@ def subprocess(args):
                            offset=config['data']['a_offset'], 
                            t_duration=config['data']['t_duration'])
         a_loader = DataLoader(a_set, batch_size=batchsize, num_workers=4, shuffle=True)
-        # val set
+        
         valset = KFDataset(paths=config['data']['paths'], 
                            raw_res=config['data']['raw_res'],
                            data_res=config['test']['data_res'], 
@@ -228,18 +229,19 @@ def subprocess(args):
                  config, args)
     print('Done!')
         
-        
-
 if __name__ == '__main__':
+  
     torch.backends.cudnn.benchmark = True
-    # parse options
     parser = ArgumentParser(description='Basic paser')
+   
     parser.add_argument('--config', type=str, help='Path to the configuration file')
+    
     parser.add_argument('--log', action='store_true', help='Turn on the wandb')
     parser.add_argument('--seed', type=int, default=None)
     parser.add_argument('--ckpt', type=str, default=None)
     parser.add_argument('--test', action='store_true', help='Test')
     parser.add_argument('--tqdm', action='store_true', help='Turn on the tqdm')
+
     args = parser.parse_args()
     if args.seed is None:
         args.seed = random.randint(0, 100000)

@@ -304,15 +304,17 @@ class KFDataset(Dataset):
                  t_duration=1.0):
         super().__init__()
         self.data_res = data_res    # data resolution
+
         self.pde_res = pde_res      # pde loss resolution
         self.raw_res = raw_res      # raw data resolution
         self.t_duration = t_duration
         self.paths = paths
         self.offset = offset
         self.n_samples = n_samples
-        if t_duration == 1.0:
+
+        if t_duration ==  1.0:
             self.T = self.pde_res[2]
-        else:
+       
             self.T = int(self.pde_res[2] * t_duration) + 1    # number of points in time dimension
 
         self.load()
@@ -323,8 +325,7 @@ class KFDataset(Dataset):
             
         self.data_s_step = pde_res[0] // data_res[0]
         self.data_t_step = (pde_res[2] - 1) // (data_res[2] - 1)
-
-    def load(self):
+       
         datapath = self.paths[0]
         raw_data = np.load(datapath, mmap_mode='r')
         # subsample ratio
@@ -335,7 +336,7 @@ class KFDataset(Dataset):
         # load data
         data = raw_data[self.offset: self.offset + self.n_samples, ::sub_t, ::sub_x, ::sub_x]
         # divide data
-        if self.t_duration != 0.:
+        if self.t_duration < 1.0:
             end_t = self.raw_res[2] - 1
             K = int(1/self.t_duration)
             step = end_t // K
@@ -356,7 +357,12 @@ class KFDataset(Dataset):
         gridx, gridy, gridt = get_grid3d(S, self.T)
         self.grid = torch.cat((gridx[0], gridy[0], gridt[0]), dim=-1)   # S x S x T x 3
         self.a_data = a_data
-
+    def load(self):
+        data_list = []
+        for datapath in self.paths:
+            raw = np.load(datapath, mmap_mode='r')
+            data_list.append(raw)
+        self.raw = np.concatenate(data_list, axis=0)
     def partition(self, data):
         '''
         Args:
@@ -590,3 +596,5 @@ class KFaDataset(Dataset):
 
     def __len__(self, ):
         return self.a_data.shape[0]
+
+
